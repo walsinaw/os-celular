@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatusOS {
+  ABERTA
+  EM_ANALISE
+  AGUARDANDO_APROVACAO
+  EM_CONSERTO
+  PRONTA
+  ENTREGUE
+  CANCELADA
+}
+
+model Cliente {
+  id        Int            @id @default(autoincrement())
+  nome      String         @db.VarChar(80)
+  telefone  String         @db.VarChar(20)
+  email     String?        @db.VarChar(80)
+  cpf       String?        @unique @db.VarChar(14)
+  criadoEm  DateTime       @default(now())
+  ordens    OrdemServico[]
+
+  @@map("clientes")
+}
+
+model Tecnico {
+  id            Int            @id @default(autoincrement())
+  nome          String         @db.VarChar(60)
+  especialidade String         @db.VarChar(60)
+  ativo         Boolean        @default(true)
+  ordens        OrdemServico[]
+
+  @@map("tecnicos")
+}
+
+model OrdemServico {
+  id              Int              @id @default(autoincrement())
+  cliente         Cliente          @relation(fields: [clienteId], references: [id])
+  clienteId       Int
+  tecnico         Tecnico?         @relation(fields: [tecnicoId], references: [id])
+  tecnicoId       Int?
+  marca           String           @db.VarChar(30)
+  modelo          String           @db.VarChar(50)
+  imei            String?          @db.VarChar(20)
+  defeito         String           @db.VarChar(300)
+  diagnostico     String?          @db.VarChar(300)
+  valorOrcamento  Decimal?         @db.Decimal(10, 2)
+  status          StatusOS         @default(ABERTA)
+  dataEntrada     DateTime         @default(now())
+  previsaoEntrega DateTime?
+  dataEntrega     DateTime?
+  historico       HistoricoStatus[]
+
+  @@map("ordens_servico")
+}
+
+model HistoricoStatus {
+  id         Int          @id @default(autoincrement())
+  ordem      OrdemServico @relation(fields: [ordemId], references: [id], onDelete: Cascade)
+  ordemId    Int
+  status     StatusOS
+  observacao String?      @db.VarChar(200)
+  criadoEm   DateTime     @default(now())
+
+  @@map("historico_status")
+}
